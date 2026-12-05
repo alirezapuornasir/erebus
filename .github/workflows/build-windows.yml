@@ -1,0 +1,148 @@
+name: Build LAST FREQUENCY for Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: last-frequency-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Validate, test, and export Windows x86_64
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      GODOT_VERSION: 4.7.2-stable
+      GODOT_RELEASE_VERSION: 4.7.2
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install system tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends unzip zip
+
+      - name: Download and install Godot Standard
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          GODOT_ARCHIVE="/tmp/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          GODOT_URL="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+
+          curl --fail --location --retry 4 --retry-all-errors --output "$GODOT_ARCHIVE" "$GODOT_URL"
+          mkdir -p /tmp/godot-bin
+          unzip -q "$GODOT_ARCHIVE" -d /tmp/godot-bin
+
+          GODOT_BIN="/tmp/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64"
+          test -s "$GODOT_BIN"
+          sudo install --mode=0755 "$GODOT_BIN" /usr/local/bin/godot
+          godot --version
+
+      - name: Download and install matching export templates
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          TEMPLATE_ARCHIVE="/tmp/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          TEMPLATE_URL="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
+
+          curl --fail --location --retry 4 --retry-all-errors --output "$TEMPLATE_ARCHIVE" "$TEMPLATE_URL"
+          mkdir -p /tmp/godot-template-package "$HOME/.local/share/godot/export_templates/${GODOT_RELEASE_VERSION}.stable"
+          unzip -q "$TEMPLATE_ARCHIVE" -d /tmp/godot-template-package
+          test -d /tmp/godot-template-package/templates
+          cp -a /tmp/godot-template-package/templates/. "$HOME/.local/share/godot/export_templates/${GODOT_RELEASE_VERSION}.stable/"
+
+          test -s "$HOME/.local/share/godot/export_templates/${GODOT_RELEASE_VERSION}.stable/windows_release_x86_64.exe"
+
+      - name: Validate project files and assets
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          python tools_validate_assets.py
+          python -m py_compile \
+            tools_generate_audio.py \
+            tools_generate_textures.py \
+            tools_validate_assets.py
+          bash -n tools_generate_voices.sh
+
+      - name: Import project with Godot and check editor errors
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee godot-import.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' godot-import.log; then
+            echo 'Godot reported an error while importing the project.' >&2
+            exit 1
+          fi
+
+      - name: Run story logic and save-system tests
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          godot --headless --path . --script res://tests/test_story_logic.gd 2>&1 | tee godot-tests.log
+          grep -F 'PASS: story logic, objective progression, JSON saves, and settings tests' godot-tests.log
+
+      - name: Smoke-test the main scene
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          godot --headless --path . --quit-after 4 2>&1 | tee godot-smoke.log
+          if grep -E 'SCRIPT ERROR|Parse Error|ERROR:' godot-smoke.log; then
+            echo 'Godot reported an error while starting the main scene.' >&2
+            exit 1
+          fi
+
+      - name: Export Windows x86_64 release
+      shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p build
+          godot --headless --path . --export-release 'Windows Desktop' build/LAST_FREQUENCY.exe
+          test -s build/LAST_FREQUENCY.exe
+          test -s build/LAST_FREQUENCY.pck
+          file build/LAST_FREQUENCY.exe build/LAST_FREQUENCY.pck
+
+      - name: Package game and documentation
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p dist/LAST_FREQUENCY/docs
+          cp build/LAST_FREQUENCY.exe build/LAST_FREQUENCY.pck dist/LAST_FREQUENCY/
+          cp README.md INSTALLATION.md LICENSE dist/LAST_FREQUENCY/
+          cp -a docs/. dist/LAST_FREQUENCY/docs/
+          (
+            cd dist
+            zip -qr LAST_FREQUENCY-Windows-x86_64.zip LAST_FREQUENCY
+          )
+          test -s dist/LAST_FREQUENCY-Windows-x86_64.zip
+
+      - name: Upload Windows build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAST_FREQUENCY-Windows-x86_64
+          path: dist/LAST_FREQUENCY-Windows-x86_64.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+      - name: Upload diagnostic logs if the workflow fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAST_FREQUENCY-build-diagnostics
+          path: |
+            godot-import.log
+            godot-tests.log
+            godot-smoke.log
+          if-no-files-found: ignore
+          retention-days: 7
