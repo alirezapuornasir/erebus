@@ -73,7 +73,7 @@ function launchMP(kind){
  const n=getPlayerCount(),names=Array.from({length:n},(_,i)=>($('#mpName'+i)?.value||'').trim()||('بازیکن '+(i+1)));
  mp={players:names,turn:0,round:0,scores:names.map(()=>0),kind,used:[],question:null,chainLast:'ی'};
  if(kind==='word'){mp.question=mpWords[Math.floor(Math.random()*mpWords.length)]}
- if(kind==='quiz'){mp.question=mpQuestions[Math.floor(Math.random()*mpQuestions.length)]}
+ if(kind==='quiz'){mp.question=mpQuestions[Math.floor(Math.random()*mpQuestions.length)]}if(kind==='truth'){mp.question=mpCards[Math.floor(Math.random()*mpCards.length)]}
  renderMPGame();
 }
 function mpHeader(){return '<div class="mpTurn">نوبت: <b>'+escapeHtml(mp.players[mp.turn])+'</b> ('+(mp.turn+1)+' از '+mp.players.length+') • دور '+(mp.round+1)+'</div><div class="note">'+mp.players.map((x,i)=>escapeHtml(x)+': <b class="mpScore">'+mp.scores[i]+'</b>').join('　|　')+'</div>'}
