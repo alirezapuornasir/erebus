@@ -27,6 +27,16 @@ public class MainActivity extends Activity {
       }
     }
   }
+  public final class YaldaBridgeExtra {
+    @JavascriptInterface
+    public String getChelsoroData() {
+      try (InputStream in = getAssets().open("chelsoro.json"); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+        byte[] buffer = new byte[8192]; int n;
+        while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+        return out.toString("UTF-8");
+      } catch (Exception e) { return "{\\\"poems\\\":[],\\\"error\\\":\\\"Chelsoro data unavailable\\\"}"; }
+    }
+  }
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
     getWindow().setStatusBarColor(Color.rgb(35,8,20));
@@ -37,6 +47,7 @@ public class MainActivity extends Activity {
     web.getSettings().setDomStorageEnabled(true);
     web.getSettings().setAllowFileAccess(true);
     web.addJavascriptInterface(new YaldaBridge(), "YaldaBridge");
+    web.addJavascriptInterface(new YaldaBridgeExtra(), "YaldaBridgeExtra");
     web.setWebViewClient(new WebViewClient());
     web.setWebChromeClient(new WebChromeClient());
     setContentView(web);
