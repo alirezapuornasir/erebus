@@ -11,3 +11,7 @@ The Hafez data is fetched at build time by `scripts/fetch_hafez.py`. The app pre
 The source corpus may include works marked as attributed to Hafez. The app preserves those records as published by the source and does not claim that every attribution is historically certain.
 
 The MIT license for the app's original code does not override third-party data or image licenses.
+
+## چهل‌سرو لکی
+
+The app includes 40 selected oral-tradition verses transcribed in a 2009 Laki Chelsoro post by Nowruz Rostami: https://n-rostami.blogfa.com/post/10. The collection is presented as one documented local written variant, not as a definitive pan-regional canon. The Persian renderings are explanatory readings, not certified academic translations. A second reference used to compare descriptions of the ritual and variant wording is the Kurdipedia PDF: https://www.kurdipedia.org/files/relatedfiles/2016/129940/0001.PDF. The app does not assign universal good/bad fortune labels where the sources do not support them.
