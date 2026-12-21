@@ -1,0 +1,32 @@
+name: Publish YALDA direct APK download
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/publish-release.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the verified APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: YALDA-APK
+          repository: alirezapuornasir/erebus
+          run-id: 50884032699
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: release
+      - name: Publish public release with direct APK asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v4.0.0
+          name: YALDA v4.0.0
+          body: |
+            YALDA – Yalda fortunes and local party games.
+            Android APK built successfully by GitHub Actions.
+          files: release/app-debug.apk
+          fail_on_unmatched_files: true
+          make_latest: true
