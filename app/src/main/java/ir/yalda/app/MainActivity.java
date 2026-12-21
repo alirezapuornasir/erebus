@@ -34,7 +34,7 @@ public class MainActivity extends Activity {
         byte[] buffer = new byte[8192]; int n;
         while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
         return out.toString("UTF-8");
-      } catch (Exception e) { return "{\\\"poems\\\":[],\\\"error\\\":\\\"Chelsoro data unavailable\\\"}"; }
+      } catch (Exception e) { return "{\"poems\":[],\"error\":\"Chelsoro data unavailable\"}"; }
     }
   }
   @Override public void onCreate(Bundle state) {
