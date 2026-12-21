@@ -8,6 +8,9 @@ on:
       - 'scripts/**'
       - '*.gradle'
       - 'settings.gradle'
+      - 'README.md'
+      - 'SOURCES.md'
+      - 'ATTRIBUTION.md'
       - '.github/workflows/android.yml'
 jobs:
   build:
