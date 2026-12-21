@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths:
       - 'app/**'
+      - 'scripts/**'
       - '*.gradle'
       - 'settings.gradle'
       - '.github/workflows/android.yml'
@@ -13,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -21,8 +22,12 @@ jobs:
         with:
           gradle-version: '8.9'
       - uses: android-actions/setup-android@v3
-      - name: Install Android SDK
-        run: yes | sdkmanager --licenses >/dev/null || true
+        with:
+          packages: 'platform-tools'
+      - name: Install Android SDK packages
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+      - name: Fetch complete published Hafez corpus
+        run: python3 scripts/fetch_hafez.py
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Package source ZIP
